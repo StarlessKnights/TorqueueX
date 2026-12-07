@@ -21,24 +21,28 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import Image from "next/image";
 import { useMainStore } from "../stores/mainStore";
 import AddProjectDialog from "./AddProjectDialog";
+import ManageProjectsDialog from "./ManageProjectsDialog";
 
 export default function Header() {
   const [selectedSearchCategory, setSelectedSearchCategory] = useState("parts");
 
   const machines = useMainStore((state) => state.machines);
   const projects = useMainStore((state) => state.projects);
+  const projectFilter = useMainStore((state) => state.projectFilter);
 
   return (
     <header className="border-b bg-black text-white p-4">
-      <div className="grid h-12 w-full grid-cols-[1fr_auto_1fr] items-center px-4">
-        <div className="flex items-center gap-4 justify-self-start">
+      <div className="grid h-12 w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center px-4">
+        <div className="flex items-center gap-2 justify-self-start">
           <ProjectFilter
             projects={projects}
+            selectedProject={projectFilter}
             onSelect={(project) => {
               useMainStore.setState({ projectFilter: project });
             }}
           />
           <AddProjectDialog />
+          <ManageProjectsDialog />
           <MachineFilter
             machines={machines}
             onSelect={(machine) => {
@@ -105,13 +109,13 @@ export default function Header() {
 
 function ProjectFilter({
   projects,
+  selectedProject,
   onSelect,
 }: {
   projects: string[];
+  selectedProject: string | null;
   onSelect: (project: string | null) => void;
 }) {
-  const [selectedProject, setSelectedProject] = useState<string | null>(null);
-
   const groupedProjects = useMemo(() => {
     const groups: Record<string, string[]> = {};
 
@@ -140,7 +144,6 @@ function ProjectFilter({
         <DropdownMenuGroup>
           <DropdownMenuItem
             onClick={() => {
-              setSelectedProject(null);
               onSelect(null);
             }}
           >
@@ -157,7 +160,6 @@ function ProjectFilter({
                       <DropdownMenuItem
                         key={project}
                         onClick={() => {
-                          setSelectedProject(project);
                           onSelect(project);
                         }}
                       >

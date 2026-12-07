@@ -23,9 +23,52 @@ type ActionStore = {
     partId: string,
     file: File,
   ) => Promise<{ success: boolean; error?: string; cadFilePath?: string }>;
+  renameProject: (oldName: string, newName: string) => Promise<void>;
+  deleteProject: (name: string) => Promise<void>;
 };
 
 export const useActionStore = create<ActionStore>(() => ({
+  renameProject: async (oldName: string, newName: string) => {
+    const response = await fetch("/api/projects", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ oldName, newName }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error ?? "Failed to rename project");
+    }
+
+    const updatedName = data.name as string;
+
+    useMainStore.setState((state) => ({
+      projects: state.projects.map((p) => (p === oldName ? updatedName : p)),
+      parts: state.parts.map((part) =>
+        part.project === oldName ? { ...part, project: updatedName } : part,
+      ),
+      projectFilter:
+        state.projectFilter === oldName ? updatedName : state.projectFilter,
+    }));
+  },
+  deleteProject: async (name: string) => {
+    const response = await fetch("/api/projects", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(data.error ?? "Failed to delete project");
+    }
+
+    useMainStore.setState((state) => ({
+      projects: state.projects.filter((p) => p !== name),
+      projectFilter: state.projectFilter === name ? null : state.projectFilter,
+    }));
+  },
   fetchData: async () => {
     try {
       useMainStore.setState({ isLoadingParts: true });
